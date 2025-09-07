@@ -1,0 +1,29 @@
+metadata:
+    # На сегодня, доступна только одна версия языка
+    language: v2-beta
+    # Название чекера станет названием уязвимости, если найдется
+    name: "X-Powered-By detected"
+    # Необязательные параметры, описывающие скрипт
+    description: "Пример поиска одного файла"
+    author: "ret0x2A"
+    tags: "example", "passive", "sensetive-data"
+
+define:
+    # Переменная объявляется с простым присвоением
+    x_header = "X-Powered-By"    
+    # Можно использовать подстановки
+    problem = `Нашли заголовок {x_header}, возможна слив технологии`
+
+# Чекер срабатывает при каждом ответе от сайта
+given response then
+    # Ищем хидер в опследнем ответе сайта
+    if {x_header} in {latest.response.headers} then
+        # Фиксация уязвимости
+        report issue:
+            # Уровень угрозы info|low|medium|high
+            severity: info
+            # Точность certain|firm|tentative
+            confidence: firm
+            # Для получения значения переменной используй {}
+            detail: {problem}
+    end if

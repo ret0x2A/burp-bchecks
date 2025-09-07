@@ -1,0 +1,36 @@
+metadata:
+    language: v2-beta
+    name: ".gitignore file re-check"
+    description: "Ищем .gitignore и убеждаемся, что не мусорное срабатывание"
+    author: "ret0x2A"
+
+define:
+    # в блоке define объявляются константы
+    potential_path = ".gitignore"
+
+# Чекер будет выполнен один раз по отношению к хосту
+given path then
+
+    # Выполнить GET-запрос и поместить результат в «check«»
+    send request called check:
+        method: "GET"
+        appending path: {potential_path}
+
+    # Если код ответа равен 200, то…
+    if {check.response.status_code} is "200" then
+        
+        send request called trash:
+	        method: "GET"
+	        appending path: {random_str(15)}
+
+        if {trash} differs from {check} then
+
+	        # Добавить уязвимость
+	        report issue and continue:
+	            severity: high
+	            confidence: certain
+	            # Чтобы выполнялась подстановка в строку, используй обратные кавычки
+	            detail: `Найден файл {potential_path}.`
+	            remediation: "Не оставляй что попало где попало"
+        end if
+    end if

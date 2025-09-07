@@ -1,0 +1,51 @@
+metadata:
+    language: v2-beta
+    name: "Backup File"
+    description: "Поиск бэкапов PHP-скриптов"
+    author: "ret0x2A"
+
+define:not_found = "404"run for each:wl = "~", ".old", ".bak", ".backup"
+
+given path then
+    if not({base.response.status_code} is {not_found}) then
+        if {base.request.url.path} matches "\.php$" then
+	        send request called check:
+                # Поиск с заменой расширения с .php на .bak, .old...
+                replacing path: {regex_replace({base.request.url.path}, "(.*)\.php$", `$1{wl}`)}
+
+            # Если нашелся файл с заменой расширения
+            if {check.response.status_code} is "200" then	
+
+                    send request called trash:
+                        method: "GET"
+                        replacing path: {regex_replace({base.request.url.path}, "(.*)\.php$", `$1{random_str(15)}`)}
+            
+                    if {trash} differs from {check} then
+                        report issue and continue:
+                            severity: low
+                             confidence: firm
+                             detail: `Найден бэкап по пути {check.request.url}`
+                             remediation: "Снеси бэкапы"
+                    end if
+
+            # Если нет файла с заменой расширения, пробуем добавить .php.bak, .php.old...
+            else then
+	            send request called check2:
+                   appending path: {wl}
+
+                if {check2.response.status_code} is "200" then
+		            send request called trash:
+		                method: "GET"
+    	                appending path: {random_str(15)}
+		    
+		            if {trash} differs from {check2} then
+		                report issue and continue:
+		                    severity: low
+			                 confidence: firm
+			                 detail: `Найден бэкап по пути {check2.request.url}`
+			                 remediation: "Снеси бэкапы"
+	                end if
+                end if
+            end if 
+        end if
+    end if
